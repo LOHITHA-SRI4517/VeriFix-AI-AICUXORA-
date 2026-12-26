@@ -42,56 +42,83 @@ export default function App() {
   const [isDark, setIsDark] = useState<boolean>(() => {
     try {
       const saved = window.localStorage.getItem('verifix-theme');
+
       if (saved === 'dark') return true;
       if (saved === 'light') return false;
-      return window.matchMedia?.('(prefers-color-scheme: dark)').matches ?? false;
+
+      return (
+        window.matchMedia?.('(prefers-color-scheme: dark)').matches ?? false
+      );
     } catch {
       return false;
     }
   });
 
   const [stats, setStats] = useState<DashboardStats>(EMPTY_STATS);
-  const [investigations, setInvestigations] = useState<InvestigationSummary[]>([]);
+  const [investigations, setInvestigations] = useState<
+    InvestigationSummary[]
+  >([]);
   const [geminiConfigured, setGeminiConfigured] = useState(false);
   const [selectedId, setSelectedId] = useState<string | null>(null);
-  const [selectedDetail, setSelectedDetail] = useState<InvestigationDetail | null>(null);
+  const [selectedDetail, setSelectedDetail] =
+    useState<InvestigationDetail | null>(null);
   const [loadingDashboard, setLoadingDashboard] = useState(true);
   const [loadingDetail, setLoadingDetail] = useState(false);
   const [globalError, setGlobalError] = useState<string | null>(null);
-  const [pendingPreset, setPendingPreset] = useState<BugSamplePreset | null>(null);
+  const [pendingPreset, setPendingPreset] =
+    useState<BugSamplePreset | null>(null);
 
   useEffect(() => {
     document.documentElement.classList.toggle('dark', isDark);
+
     try {
-      window.localStorage.setItem('verifix-theme', isDark ? 'dark' : 'light');
+      window.localStorage.setItem(
+        'verifix-theme',
+        isDark ? 'dark' : 'light',
+      );
     } catch {
       // Ignore storage quota/privacy restrictions
     }
   }, [isDark]);
 
-  const loadDashboard = useCallback(async (preferredSelectedId?: string | null) => {
-    try {
-      setGlobalError(null);
-      const data = await fetchDashboard();
-      setStats(data.stats);
-      setInvestigations(data.recent);
-      setGeminiConfigured(data.geminiConfigured);
+  const loadDashboard = useCallback(
+    async (preferredSelectedId?: string | null) => {
+      try {
+        setGlobalError(null);
 
-      setSelectedId((prev) => {
-        const candidate = preferredSelectedId !== undefined ? preferredSelectedId : prev;
-        if (candidate && data.recent.some((i) => i.id === candidate)) {
-          return candidate;
-        }
-        return data.recent[0]?.id ?? null;
-      });
-    } catch (err) {
-      setGlobalError(
-        err instanceof Error ? err.message : 'Could not load dashboard data from the server.',
-      );
-    } finally {
-      setLoadingDashboard(false);
-    }
-  }, []);
+        const data = await fetchDashboard();
+
+        setStats(data.stats);
+        setInvestigations(data.recent);
+        setGeminiConfigured(data.geminiConfigured);
+
+        setSelectedId((prev) => {
+          const candidate =
+            preferredSelectedId !== undefined
+              ? preferredSelectedId
+              : prev;
+
+          if (
+            candidate &&
+            data.recent.some((investigation) => investigation.id === candidate)
+          ) {
+            return candidate;
+          }
+
+          return data.recent[0]?.id ?? null;
+        });
+      } catch (err) {
+        setGlobalError(
+          err instanceof Error
+            ? err.message
+            : 'Could not load dashboard data from the server.',
+        );
+      } finally {
+        setLoadingDashboard(false);
+      }
+    },
+    [],
+  );
 
   useEffect(() => {
     loadDashboard();
@@ -102,20 +129,32 @@ export default function App() {
       setSelectedDetail(null);
       return;
     }
+
     let cancelled = false;
+
     setLoadingDetail(true);
+
     fetchInvestigation(selectedId)
       .then((detail) => {
-        if (!cancelled) setSelectedDetail(detail);
+        if (!cancelled) {
+          setSelectedDetail(detail);
+        }
       })
       .catch((err) => {
         if (!cancelled) {
-          setGlobalError(err instanceof Error ? err.message : 'Could not load investigation details.');
+          setGlobalError(
+            err instanceof Error
+              ? err.message
+              : 'Could not load investigation details.',
+          );
         }
       })
       .finally(() => {
-        if (!cancelled) setLoadingDetail(false);
+        if (!cancelled) {
+          setLoadingDetail(false);
+        }
       });
+
     return () => {
       cancelled = true;
     };
@@ -137,41 +176,61 @@ export default function App() {
 
   const handleSubmitBug = async (payload: NewBugPayload) => {
     const created = await submitBugReport(payload);
+
     setSelectedDetail(created);
     setSelectedId(created.id);
+
     await loadDashboard(created.id);
+
     setActiveRoute('workspace');
   };
 
   const handleDelete = async (id: string) => {
     try {
       await deleteInvestigation(id);
+
       await loadDashboard(selectedId === id ? null : selectedId);
     } catch (err) {
-      setGlobalError(err instanceof Error ? err.message : 'Failed to delete investigation.');
+      setGlobalError(
+        err instanceof Error
+          ? err.message
+          : 'Failed to delete investigation.',
+      );
     }
   };
 
   const handleRunAdditionalTests = async (id: string) => {
     const updated = await runAdditionalTests(id);
+
     setSelectedDetail(updated);
+
     await loadDashboard(updated.id);
   };
 
   const handleApproveFix = async (id: string, note: string) => {
     const updated = await approveFix(id, note);
+
     setSelectedDetail(updated);
+
     await loadDashboard(updated.id);
   };
 
-  const handleApplyRollback = async (id: string, snapshotId: string, reason: string) => {
+  const handleApplyRollback = async (
+    id: string,
+    snapshotId: string,
+    reason: string,
+  ) => {
     const updated = await applyRollback(id, snapshotId, reason);
+
     setSelectedDetail(updated);
+
     await loadDashboard(updated.id);
   };
 
   const breadcrumbContext =
-    activeRoute === 'workspace' || activeRoute === 'verification' || activeRoute === 'reports'
+    activeRoute === 'workspace' ||
+    activeRoute === 'verification' ||
+    activeRoute === 'reports'
       ? selectedDetail?.projectName || undefined
       : activeRoute === 'new-bug'
         ? 'Bug Submission'
@@ -204,6 +263,7 @@ export default function App() {
               className="no-print mb-6 rounded-xl border border-rose-200 dark:border-rose-900/70 bg-rose-50 dark:bg-rose-950/30 px-4 py-3 text-sm text-rose-800 dark:text-rose-200 flex items-center justify-between gap-3"
             >
               <span>{globalError}</span>
+
               <button
                 type="button"
                 onClick={() => setGlobalError(null)}
@@ -222,9 +282,15 @@ export default function App() {
               loading={loadingDashboard}
               onStartNewBug={() => setActiveRoute('new-bug')}
               onLoadSample={handleLoadSample}
-              onOpenInvestigation={(id) => handleOpenRouteWithId('workspace', id)}
-              onOpenVerification={(id) => handleOpenRouteWithId('verification', id)}
-              onOpenReport={(id) => handleOpenRouteWithId('reports', id)}
+              onOpenInvestigation={(id) =>
+                handleOpenRouteWithId('workspace', id)
+              }
+              onOpenVerification={(id) =>
+                handleOpenRouteWithId('verification', id)
+              }
+              onOpenReport={(id) =>
+                handleOpenRouteWithId('reports', id)
+              }
               onDeleteInvestigation={handleDelete}
             />
           )}
@@ -245,8 +311,12 @@ export default function App() {
               loading={loadingDetail && !selectedDetail}
               onSelectInvestigation={setSelectedId}
               onRunAdditionalTests={handleRunAdditionalTests}
-              onGoToVerification={(id) => handleOpenRouteWithId('verification', id)}
-              onGoToReports={(id) => handleOpenRouteWithId('reports', id)}
+              onGoToVerification={(id) =>
+                handleOpenRouteWithId('verification', id)
+              }
+              onGoToReports={(id) =>
+                handleOpenRouteWithId('reports', id)
+              }
               onStartNewBug={() => setActiveRoute('new-bug')}
             />
           )}
@@ -260,7 +330,9 @@ export default function App() {
               onRunAdditionalTests={handleRunAdditionalTests}
               onApproveFix={handleApproveFix}
               onApplyRollback={handleApplyRollback}
-              onGoToReports={(id) => handleOpenRouteWithId('reports', id)}
+              onGoToReports={(id) =>
+                handleOpenRouteWithId('reports', id)
+              }
             />
           )}
 
@@ -277,7 +349,10 @@ export default function App() {
 
         <footer className="no-print border-t border-slate-200 dark:border-slate-800/90 px-4 sm:px-6 lg:px-8 py-4 text-xs text-slate-500 dark:text-slate-400">
           <div className="max-w-[1280px] mx-auto flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-            <span>VeriFix AI · Verifiable Multi-Agent Code &amp; Incident Resolution</span>
+            <span>
+              VeriFix AI · Verifiable Multi-Agent Code &amp; Incident Resolution
+            </span>
+
             <span>AICUXORA 2027 · Problem Statement PS-07</span>
           </div>
         </footer>
