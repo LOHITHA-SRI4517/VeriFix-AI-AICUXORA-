@@ -76,7 +76,7 @@ verifix-ai/
 ### 1. Clone the Repository
 
 ```bash
-git clone https://github.com/YOUR-USERNAME/verifix-ai.git
+git clone https://github.com/LOHITHA-SRI4517/VeriFix-AI-AICUXORA-.git
 ```
 
 ### 2. Navigate to the Project
