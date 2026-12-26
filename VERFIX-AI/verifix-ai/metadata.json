@@ -1,0 +1,6 @@
+{
+  "name": "VeriFix AI",
+  "description": "Verifiable multi-agent code debugging, sandboxed testing, conflict detection, and safe rollback platform (AICUXORA 2027 PS-07).",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
